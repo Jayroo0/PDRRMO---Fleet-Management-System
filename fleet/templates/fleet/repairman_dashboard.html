@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDRRMO Fleet Management System</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --sidebar-color: #0f172a;
+            --sidebar-active: #1e293b;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+            --success: #10b981;
+            --success-bg: #ecfdf5;
+            --primary: #3b82f6;
+            --warning: #f59e0b;
+        }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: var(--bg-color); color: var(--text-main); margin: 0; display: flex; min-height: 100vh; }
+        .sidebar { width: 280px; background-color: var(--sidebar-color); color: #ffffff; padding: 20px 0; display: flex; flex-direction: column; box-shadow: 4px 0 10px rgba(0,0,0,0.05); }
+        .sidebar-brand { font-size: 1.25rem; font-weight: 800; padding: 0 24px 20px 24px; border-bottom: 1px solid var(--sidebar-active); letter-spacing: 0.5px; }
+        .sidebar-menu { list-style: none; padding: 20px 0; margin: 0; }
+        .sidebar-item a { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; color: #94a3b8; text-decoration: none; font-weight: 600; font-size: 0.95rem; }
+        .sidebar-item.active a, .sidebar-item a:hover { color: #ffffff; background-color: var(--sidebar-active); border-left: 4px solid var(--primary); }
+        .main-content { flex: 1; padding: 40px; box-sizing: border-box; max-width: 1300px; overflow-y: auto; }
+        .header { margin-bottom: 35px; }
+        .header h1 { margin: 0 0 6px 0; font-size: 1.85rem; font-weight: 700; }
+        .header p { margin: 0; color: var(--text-muted); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 40px; }
+        .stat-card { background-color: var(--card-bg); border-radius: 12px; padding: 22px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03); border-left: 4px solid #cbd5e1; }
+        .stat-card .label { font-size: 0.85rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+        .stat-card .value { font-size: 2rem; font-weight: 800; margin-top: 6px; }
+        .dashboard-layout { display: grid; grid-template-columns: 1fr; gap: 30px; }
+        @media (min-width: 950px) { .dashboard-layout { grid-template-columns: 1.2fr 0.8fr; } }
+        .panel-card { background-color: var(--card-bg); border-radius: 12px; padding: 26px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03); margin-bottom: 30px; }
+        .data-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .data-table th { padding: 14px; border-bottom: 2px solid #f1f5f9; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; font-weight: 700; }
+        .data-table td { padding: 16px 14px; border-bottom: 1px solid #f1f5f9; font-size: 0.95rem; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: 700; margin-bottom: 5px; font-size: 0.9rem; color: var(--text-main); }
+        .form-control { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 1rem; }
+        .status-badge { padding: 5px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        .status-badge.available { background-color: var(--success-bg); color: var(--success); }
+        .status-badge.maintenance { background-color: #fef3c7; color: #d97706; }
+        .status-badge.pending { background-color: var(--danger-bg); color: var(--danger); }
+        .badge-count { background-color: var(--danger); color: white; font-size: 0.75rem; padding: 2px 7px; border-radius: 10px; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="sidebar-brand">🚨 PDRRMO FLEET</div>
+        <ul class="sidebar-menu">
+            <li class="sidebar-item {% if current_tab == 'dashboard' %}active{% endif %}"><a href="?tab=dashboard"><span>🛠️ Workshop Dashboard</span></a></li>
+            <li class="sidebar-item {% if current_tab == 'report_issue' %}active{% endif %}"><a href="?tab=report_issue"><span>⚠️ Report Damage / Issue</span></a></li>
+            <li class="sidebar-item {% if current_tab == 'vehicles' %}active{% endif %}"><a href="?tab=vehicles"><span>🚚 Emergency Vehicles</span></a></li>
+            <li class="sidebar-item {% if current_tab == 'parts' %}active{% endif %}"><a href="?tab=parts"><span>⚙️ Components Lifespans</span></a></li>
+            <li class="sidebar-item {% if current_tab == 'logistics' %}active{% endif %}"><a href="?tab=logistics"><span>📦 Logistics Feed Inbox</span></a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        
+        {% if current_tab == 'dashboard' %}
+        <header class="header">
+            <h1>Workshop Command Center</h1>
+            <p>Real-time technical tracking monitors and active service triggers.</p>
+        </header>
+
+        <section class="stats-grid">
+            <div class="stat-card" style="border-left-color: var(--primary);"><div class="label">Fleet Strength</div><div class="value">{{ vehicles.count }}</div></div>
+            <div class="stat-card" style="border-left-color: var(--danger);"><div class="label">Lifespan Alerts</div><div class="value">{{ alerts.count }}</div></div>
+            <div class="stat-card" style="border-left-color: var(--warning);"><div class="label">Pending Field Issues</div><div class="value">{{ admin_pending_issues.count }}</div></div>
+        </section>
+
+        <div class="dashboard-layout">
+            <section class="panel-card">
+                <h2>🚨 Imminent Component Expiration Warnings</h2>
+                {% for alert in alerts %}
+                    <div style="border-left: 4px solid var(--danger); padding: 15px; background: #fff; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+                        <p>{{ alert.message }}</p>
+                        <form method="POST" action="{% url 'quick_resolve_part' alert.id %}">
+                            {% csrf_token %}
+                            <input type="number" name="current_km" placeholder="Confirm Current KM" style="padding:8px; border-radius:4px; border:1px solid #ccc;">
+                            <button type="submit" style="background:var(--success); color:white; border:none; padding:8px 15px; border-radius:4px; font-weight:700; cursor:pointer;">Mark Replaced</button>
+                        </form>
+                    </div>
+                {% empty %}
+                    <p style="color:var(--success); font-weight:600;">🎉 All physical components are within operational boundaries.</p>
+                {% endfor %}
+            </section>
+
+            <section class="panel-card">
+                <h2>🚚 Condition Monitoring</h2>
+                <table class="data-table">
+                    <thead><tr><th>Asset</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for vehicle in vehicles %}
+                        <tr>
+                            <td><strong>{{ vehicle.asset_id }}</strong><br><small>{{ vehicle.model_name }}</small></td>
+                            <td>{% if vehicle.status == 'AVAILABLE' %}<span class="status-badge available">Ready</span>{% else %}<span class="status-badge maintenance">In Shop</span>{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        </div>
+        {% endif %}
+
+        {% if current_tab == 'report_issue' %}
+        <header class="header">
+            <h1>Report Fleet Damage / Malfunction</h1>
+            <p>Instantly flag structural breakdowns or component demands directly to backend logistics managers.</p>
+        </header>
+
+        <div class="panel-card" style="max-width: 600px;">
+            <form method="POST" action="?tab=dashboard">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label>Select Target Fleet Vehicle:</label>
+                    <select name="vehicle_id" class="form-control" required>
+                        {% for v in vehicles %}
+                            <option value="{{ v.id }}">{{ v.vehicle_type.name }} — {{ v.asset_id }} ({{ v.model_name }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Issue Classification Category:</label>
+                    <select name="issue_type" class="form-control">
+                        <option value="DAMAGE">Physical Damage / Body Accident</option>
+                        <option value="MALFUNCTION">Mechanical / Electrical Malfunction</option>
+                        <option value="REPLACEMENT">General Component Replacement Request</option>
+                        <option value="OTHER">Other Fleet Maintenance Note</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Detailed Description of Damage / Symptoms:</label>
+                    <textarea name="description" class="form-control" rows="5" placeholder="Describe the physical damage, broken part parameters, or breakdown circumstances..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Mechanic Name / Signature Reference:</label>
+                    <input type="text" name="mechanic_name" class="form-control" placeholder="Your Name" required>
+                </div>
+                <button type="submit" name="submit_issue" style="background:var(--danger); color:white; border:none; width:100%; padding:14px; font-size:1rem; font-weight:700; border-radius:6px; cursor:pointer;">🚨 Submit Incident Report to Logistics</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if current_tab == 'vehicles' %}
+        <header class="header">
+            <h1>Emergency Fleet Asset List</h1>
+            <p>Active tracking matrix overview.</p>
+        </header>
+        <div class="panel-card">
+            <table class="data-table">
+                <thead><tr><th>Asset ID</th><th>Type</th><th>Model</th><th>Baseline Usage</th></tr></thead>
+                <tbody>
+                    {% for vehicle in vehicles %}
+                    <tr>
+                        <td><strong>{{ vehicle.asset_id }}</strong></td>
+                        <td>{{ vehicle.vehicle_type.name }}</td>
+                        <td>{{ vehicle.model_name }}</td>
+                        <td>{% if vehicle.vehicle_type.is_seacraft %}{{ vehicle.current_engine_hours }} Hrs{% else %}{{ vehicle.current_odometer }} KM{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        {% if current_tab == 'parts' %}
+        <header class="header">
+            <h1>Component Lifespans Monitor</h1>
+            <p>Click structural table headers to instantly organize lists.</p>
+        </header>
+        <div class="panel-card">
+            <table class="data-table" id="partsTable">
+                <thead>
+                    <tr style="background:#f1f5f9; cursor:pointer;">
+                        <th onclick="sortTable(0)">Part Name 👇</th>
+                        <th onclick="sortTable(1)">Vehicle 👇</th>
+                        <th>Target Interval</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for part in parts %}
+                    <tr>
+                        <td><strong>{{ part.part_name }}</strong></td>
+                        <td>{{ part.vehicle.asset_id }}</td>
+                        <td>{% if part.lifespan_km > 0 %}Every {{ part.lifespan_km }} KM{% endif %}</td>
+                        <td>{% if part.check_expiration %}<span class="status-badge pending">Due</span>{% else %}<span class="status-badge available">Good</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <script>
+            function sortTable(n){var e,t,r,a,l,s=document.getElementById("partsTable"),i=s.rows,o=!0,c="asc",u=0;for(r=1;o;){for(o=!1,e=s.rows,t=1;t<e.length-1;t++)if(a=e[t].getElementsByTagName("TD")[n],l=e[t+1].getElementsByTagName("TD")[n],"asc"==c?a.innerHTML.toLowerCase()>l.innerHTML.toLowerCase()&&(r=!0):"desc"==c&&a.innerHTML.toLowerCase()<l.innerHTML.toLowerCase()&&(r=!0),r){e[t].parentNode.insertBefore(e[t+1],e[t]),o=!0,u++;break}o||0!=u||"asc"!=c||(c="desc",o=!0)}}
+        </script>
+        {% endif %}
+
+        {% if current_tab == 'logistics' %}
+        <header class="header">
+            <h1>Logistics & Admin Notification Feed</h1>
+            <p>Real-time notification stream tracking mechanical replacements and pending damage requests.</p>
+        </header>
+
+        <div class="dashboard-layout">
+            <section class="panel-card">
+                <h2 style="color:var(--danger);">⚠️ Unresolved Malfunctions & Damage Incidents</h2>
+                {% for issue in admin_pending_issues %}
+                    <div style="border: 1px solid #cbd5e1; border-left: 5px solid var(--danger); padding: 20px; border-radius: 8px; background: #fff; margin-bottom: 15px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                            <span class="status-badge pending">{{ issue.get_issue_type_display }}</span>
+                            <small style="color:var(--text-muted);">{{ issue.created_at|date:"M d, Y H:i" }}</small>
+                        </div>
+                        <p style="margin: 5px 0;"><strong>Asset Identifier:</strong> {{ issue.vehicle.vehicle_type.name }} [{{ issue.vehicle.asset_id }}]</p>
+                        <p style="margin: 5px 0; color:#475569;"><strong>Description:</strong> {{ issue.description }}</p>
+                        <p style="margin: 10px 0 0 0; font-size:0.85rem; color:var(--text-muted);">Report Signoff: <em>{{ issue.reported_by }}</em></p>
+                    </div>
+                {% empty %}
+                    <p style="color:var(--success); font-weight:600;">🟢 No active vehicle damage incidents or malfunction write-ups pending.</p>
+                {% endfor %}
+            </section>
+
+            <section class="panel-card">
+                <h2>📦 Component Replacements Completed Feed</h2>
+                <div style="max-height: 500px; overflow-y: auto;">
+                    {% for notification in admin_resolved_alerts %}
+                        <div style="border-left: 4px solid var(--success); background:#f0fdf4; padding:12px; margin-bottom:10px; font-size:0.9rem; border-radius:4px;">
+                            <p style="margin:0 0 5px 0; color:#166534; font-weight:600;">{{ notification.message }}</p>
+                            <small style="color:var(--text-muted);">Reset Action Logged: {{ notification.created_at|date:"M d, g:i a" }}</small>
+                        </div>
+                    {% empty %}
+                        <p style="color:var(--text-muted);">No replacement notices logged within this operational window.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+        {% endif %}
+
+    </main>
+</body>
+</html>
